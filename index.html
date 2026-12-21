@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仍头配重分组工具</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#ffffff; --line:#e2e8f0; --line-strong:#cbd5e1;
+    --text:#0f172a; --text2:#334155; --muted:#64748b;
+    --pri:#2563eb; --pri-dark:#1d4ed8; --pri-soft:#eff6ff; --pri-border:#bfdbfe;
+    --ok:#059669; --ok-soft:#ecfdf5; --ok-border:#a7f3d0;
+    --warn:#d97706; --warn-soft:#fffbeb; --warn-border:#fde68a;
+    --bad:#dc2626; --bad-soft:#fef2f2; --bad-border:#fecaca;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(15,23,42,.05), 0 10px 30px -18px rgba(15,23,42,.25);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh; padding:28px 20px 48px; color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #dbeafe 0%, transparent 55%),
+      radial-gradient(900px 400px at 100% 0%, #e0e7ff 0%, transparent 50%),
+      var(--bg);
+    font-variant-numeric:tabular-nums;
+  }
+  .wrap{max-width:1280px;margin:0 auto}
+  .hero{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .hero h1{margin:0;font-size:24px;font-weight:750;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;
+    box-shadow:0 6px 16px -6px rgba(37,99,235,.7);flex:0 0 auto}
+  .logo svg{width:20px;height:20px}
+  .hero .sub{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.7;max-width:820px}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:7px 12px;font-size:12px;color:var(--text2);box-shadow:var(--shadow);white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(5,150,105,.14)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .card-title{font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+  .step{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+    background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri-border);font-size:11px;font-weight:800}
+  .hint{font-size:12px;color:var(--muted);line-height:1.6}
+  .controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;color:var(--muted);font-weight:600}
+  .field input,.textarea{border:1px solid var(--line-strong);border-radius:9px;background:#fff;
+    padding:9px 11px;font-size:14px;color:var(--text);font-family:inherit;
+    transition:border-color .15s,box-shadow .15s;font-variant-numeric:tabular-nums}
+  .field input{width:110px}
+  .field input:focus,.textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+  .textarea{width:100%;min-height:78px;resize:vertical;line-height:1.55;font-family:var(--mono);font-size:13px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;
+    border-radius:9px;padding:9px 15px;font-size:13px;font-weight:650;cursor:pointer;font-family:inherit;
+    transition:all .15s ease;white-space:nowrap;background:var(--pri);color:#fff}
+  .btn:hover{background:var(--pri-dark);transform:translateY(-1px)}
+  .btn svg{width:15px;height:15px;flex:0 0 auto}
+  .btn.ghost{background:#fff;color:var(--text2);border-color:var(--line-strong)}
+  .btn.ghost:hover{background:#f8fafc;border-color:#94a3b8;color:var(--text)}
+  .btn.soft{background:var(--pri-soft);color:var(--pri);border-color:var(--pri-border)}
+  .btn.soft:hover{background:#dbeafe}
+  .btn.danger{background:#fff;color:var(--bad);border-color:var(--bad-border)}
+  .btn.danger:hover{background:var(--bad-soft)}
+  .btn.large{padding:11px 20px;font-size:14px}
+  .btn.btn-xs{padding:5px 10px;font-size:12px;border-radius:7px}
+  .progress-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+  .progress-bar{flex:1;min-width:180px;height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+  .progress-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#4f46e5);transition:width .25s ease}
+  .progress-text{font-size:12px;color:var(--muted);white-space:nowrap}
+  .progress-text b{color:var(--text);font-weight:700}
+  .paste-tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .swatch{width:10px;height:10px;border-radius:3px;border:1px solid var(--line-strong)}
+  .swatch.filled{background:#eff6ff;border-color:#93c5fd}
+  .swatch.empty{background:#fff}
+  .swatch.bad{background:#fef2f2;border-color:#fca5a5}
+  .swatch.abn{background:#fee2e2;border-color:#f87171}
+  .locate-banner{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    margin-bottom:12px;padding:10px 14px;background:linear-gradient(90deg,#fffbeb,#fef3c7);
+    border:1px solid #fcd34d;border-radius:11px;box-shadow:0 6px 18px -12px rgba(217,119,6,.45);
+    position:sticky;top:10px;z-index:10}
+  .loc-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#78350f}
+  .loc-tag{background:#d97706;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:750}
+  .loc-chip{background:#fff;border:1px solid #fcd34d;border-radius:7px;padding:3px 8px;font-size:12px;color:#78350f}
+  .loc-chip b{font-family:var(--mono);color:#92400e;margin-left:3px}
+  .loc-arrows{color:#b45309;font-weight:700}
+  .grid-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table.grid{position:relative;border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+  table.grid th,table.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px}
+  table.grid th:last-child,table.grid td:last-child{border-right:0}
+  table.grid tr:last-child th,table.grid tr:last-child td{border-bottom:0}
+  table.grid thead th{position:sticky;top:0;z-index:3;background:#f8fafc;color:var(--muted);
+    font-weight:700;font-size:11px;padding:8px 4px;text-align:center;box-shadow:0 1px 0 var(--line)}
+  table.grid tbody th{position:sticky;left:0;z-index:2;background:#f8fafc;color:var(--muted);
+    font-weight:700;font-size:11px;padding:6px 10px;white-space:nowrap;text-align:left;box-shadow:1px 0 0 var(--line)}
+  table.grid thead th:first-child{left:0;z-index:4;text-align:left;padding-left:10px;
+    box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+  table.grid tbody tr:nth-child(even) td{background:#fcfdff}
+  table.grid input{width:100%;min-width:56px;border:1px solid transparent;border-radius:7px;
+    padding:6px 4px;font-size:12px;text-align:center;background:transparent;color:var(--text);
+    font-family:var(--mono);font-variant-numeric:tabular-nums;transition:all .12s ease}
+  table.grid input:hover{background:#f8fafc;border-color:var(--line)}
+  table.grid input:focus{outline:none;background:#fff;border-color:var(--pri);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+  table.grid input:not(:placeholder-shown){background:#eff6ff;border-color:var(--pri-border);color:#1e40af;font-weight:650}
+  table.grid input.bad{background:var(--bad-soft)!important;border-color:#f87171!important;color:var(--bad)!important}
+  table.grid input.abn{background:#fee2e2!important;border-color:#f87171!important;color:#b91c1c!important;font-weight:750}
+  table.grid td.hl-cell{background:#fef08a!important;box-shadow:inset 0 0 0 2px #eab308;position:relative;z-index:1}
+  table.grid input.hl-input{background:#fef9c3!important;border-color:#ca8a04!important;color:#713f12!important;
+    font-weight:800;box-shadow:0 0 0 4px rgba(234,179,8,.32);transform:scale(1.08)}
+  #resultCard{display:none}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+  .kpi{background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:11px 13px;display:flex;flex-direction:column;gap:4px}
+  .kpi .label{font-size:11px;color:var(--muted);font-weight:600}
+  .kpi .value{font-size:16px;font-weight:750;color:var(--text);letter-spacing:-.01em;font-family:var(--mono)}
+  .kpi.ok .value{color:var(--ok)} .kpi.warn .value{color:var(--warn)} .kpi.bad .value{color:var(--bad)}
+  .result-note{font-size:12px;padding:9px 12px;border-radius:9px;margin-bottom:12px;
+    border:1px solid var(--warn-border);background:var(--warn-soft);color:#92400e}
+  .result-note.bad{border-color:var(--bad-border);background:var(--bad-soft);color:#991b1b}
+  .groups-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px;
+    max-height:760px;overflow:auto;padding:2px}
+  .big-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;
+    display:flex;flex-direction:column;gap:8px;transition:border-color .15s,box-shadow .15s,background .15s;cursor:pointer}
+  .big-card:hover{border-color:#93c5fd;box-shadow:0 6px 18px -12px rgba(37,99,235,.45)}
+  .big-card.active{border-color:#eab308;background:#fffdf5;
+    box-shadow:0 0 0 2px rgba(234,179,8,.28),0 10px 24px -16px rgba(217,119,6,.5)}
+  .big-card.abn{border-color:#f87171;background:#fef7f7}
+  .big-card.abn:hover{border-color:#ef4444}
+  .big-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .big-id{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:750;color:var(--text);flex-wrap:wrap}
+  .big-id .tag{background:var(--pri-soft);color:var(--pri);border:1px solid var(--pri-border);
+    border-radius:6px;padding:2px 7px;font-size:11px;font-weight:750}
+  .big-id .tag.abn{background:var(--bad-soft);color:var(--bad);border-color:var(--bad-border)}
+  .dev{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid transparent;
+    font-family:var(--mono);white-space:nowrap}
+  .dev.good{background:var(--ok-soft);color:var(--ok);border-color:var(--ok-border)}
+  .dev.mid{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-border)}
+  .dev.far{background:var(--bad-soft);color:var(--bad);border-color:var(--bad-border)}
+  .big-sum{font-family:var(--mono);font-size:15px;font-weight:800;color:var(--text)}
+  .big-body{display:flex;flex-direction:column;gap:5px}
+  .sg{display:flex;align-items:center;gap:8px;padding:5px 7px;border:1px solid var(--line);
+    border-radius:8px;background:#f8fafc;flex-wrap:wrap;transition:all .12s ease}
+  .sg:hover{border-color:#93c5fd;background:#eff6ff}
+  .sg.active{border-color:#eab308;background:#fef9c3}
+  .sg.abn{border-color:#f87171;background:#fef2f2}
+  .sg.abn.active{border-color:#eab308;background:#fef9c3}
+  .sg-id{font-size:11px;font-weight:750;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+  .sg-members{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+  .sg-sum{font-family:var(--mono);font-size:12px;font-weight:800;color:var(--text);white-space:nowrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);
+    border-radius:7px;padding:3px 6px;font-size:11px;color:var(--text2);transition:all .12s ease}
+  .chip:hover{border-color:#93c5fd;background:#eff6ff}
+  .chip .pos{color:var(--pri);font-weight:750;background:var(--pri-soft);border:1px solid var(--pri-border);
+    border-radius:5px;padding:1px 5px;font-family:var(--mono);font-size:10px}
+  .chip .wt{font-family:var(--mono);font-weight:700;color:var(--text)}
+  .chip.abn{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .chip.abn .pos{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+  .chip.abn .wt{color:#b91c1c}
+  .chip.active{background:#fef08a;border-color:#eab308;color:#713f12}
+  .chip.active .pos{background:#fde047;border-color:#ca8a04;color:#713f12}
+  .chip.single{background:var(--warn-soft);border-color:var(--warn-border);color:#92400e}
+  .result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#0f172a;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;
+    box-shadow:0 12px 30px -10px rgba(15,23,42,.6);opacity:0;pointer-events:none;
+    transition:all .22s ease;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media print{
+    body{background:#fff;padding:0}
+    .hero .badge,.card:not(#resultCard),.result-actions,.progress-row,.hint,.locate-banner{display:none!important}
+    .card{border:0;box-shadow:none;padding:0;margin:0}
+    .groups-wrap{max-height:none;overflow:visible;grid-template-columns:1fr 1fr}
+    .big-card{break-inside:avoid;box-shadow:none}
+  }
+  @media (max-width:640px){
+    body{padding:18px 12px 36px}
+    .hero h1{font-size:20px}
+    .groups-wrap{grid-template-columns:1fr}
+    .field input{width:92px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <h1>
+        <span class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M5 8h14M7 16h10"/><circle cx="12" cy="12" r="9"/>
+          </svg>
+        </span>
+        B 件配重分组工具
+      </h1>
+      <p class="sub">
+        逐件录入 B 件实际重量（格子自动增长）→ 每 2 件配成一小小组（总和尽量接近）→ 每 6 小组组成一大组（大组内 6 个小组总重尽量接近）→ 重量超出均值 ±10% 自动标红，异常件仍正常参与配对。
+      </p>
+    </div>
+    <div class="badge"><span class="dot"></span>本地计算 · 数据不上传</div>
+  </div>
+
+  <!-- 1 配置 -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step">1</span>参数设置</div>
+      <div class="hint">每组固定 2 件 · 大组默认 6 小组（12 件）</div>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label>每排个数</label>
+        <input type="number" id="perRow" value="10" min="1">
+      </div>
+      <div class="field">
+        <label>每大组小组数</label>
+        <input type="number" id="perBig" value="6" min="1">
+      </div>
+      <div class="field">
+        <label>异常阈值 (±%)</label>
+        <input type="number" id="abnPct" value="10" min="0.1" step="0.1">
+      </div>
+      <button class="btn ghost" onclick="buildTable()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>
+        重建表格
+      </button>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">已录入 <b>0</b> 件</div>
+    </div>
+  </div>
+
+  <!-- 2 批量粘贴 -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step">2</span>批量粘贴重量（可选）</div>
+      <div class="hint">空格、逗号、换行分隔均可，按顺序填入第 1 排第 1 个开始</div>
+    </div>
+    <textarea class="textarea" id="pasteBox" placeholder="例如：10.0200 10.0100 9.9900 10.0300 ..."></textarea>
+    <div class="paste-tools">
+      <button class="btn soft" onclick="fillFromPaste()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        填入表格
+      </button>
+      <button class="btn danger" onclick="clearAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        清空全部
+      </button>
+    </div>
+  </div>
+
+  <!-- 3 录入表格 -->
+  <div class="card" id="gridCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">3</span>逐件称重录入</div>
+      <div class="legend">
+        <span><i class="swatch empty"></i>未填</span>
+        <span><i class="swatch filled"></i>已填</span>
+        <span><i class="swatch bad"></i>格式错误</span>
+        <span><i class="swatch abn"></i>重量异常</span>
+      </div>
+    </div>
+    <div class="hint" style="margin-bottom:10px">
+      格子会随录入自动增长（填满末尾自动追加一批）。按回车跳到下一格；空白格自动忽略，填多少件就按多少件分组。分组后点击大组/小组可反向点亮对应格子，点击格子可反查所属小组。
+    </div>
+
+    <div id="locateBanner" class="locate-banner"></div>
+    <div id="gridWrap" class="grid-wrap"></div>
+
+    <div class="controls" style="margin-top:14px">
+      <button class="btn large" onclick="doGroup()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/><circle cx="7" cy="12" r="1.5" fill="currentColor"/><circle cx="7" cy="17" r="1.5" fill="currentColor"/></svg>
+        开始分组
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 结果 -->
+  <div class="card" id="resultCard">
+    <div class="card-head">
+      <div class="card-title"><span class="step">4</span>分组结果</div>
+      <div class="hint" id="resultSummaryHint"></div>
+    </div>
+    <div id="result"></div>
+    <div class="result-actions">
+      <button class="btn ghost" onclick="copyResult()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        复制文本结果
+      </button>
+      <button class="btn ghost" onclick="copyCSV()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        复制 CSV
+      </button>
+      <button class="btn ghost" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>
+        打印分组单
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MAX_CELLS = 12000;
+let COLS = 10, B = 6, ABN_PCT = 10;
+let displayCount = 0;
+let lastText = '', lastCSV = '';
+let currentBigs = [];
+let currentGroups = [];
+let itemToGroup = {};
+
+const $ = id => document.getElementById(id);
+
+function readCfg(){
+  COLS = Math.max(1, parseInt($('perRow').value) || 10);
+  B    = Math.max(1, parseInt($('perBig').value) || 6);
+  const k = parseFloat($('abnPct').value);
+  ABN_PCT = isFinite(k) && k > 0 ? k : 10;
+}
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+const round4 = x => Math.round((Number(x) || 0) * 10000) / 10000;
+const fmt = x => {
+  let s = round4(x).toFixed(4);
+  if (s === '-0.0000') s = '0.0000';
+  return s;
+};
+const fmtSigned = x => {
+  const v = round4(x);
+  if (v === 0) return '0.0000';
+  return (v > 0 ? '+' : '') + v.toFixed(4);
+};
+const meanOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const stdOf  = a => {
+  if (!a.length) return 0;
+  const m = meanOf(a);
+  return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length);
+};
+
+function clearHighlights(){
+  document.querySelectorAll('#gridWrap td.hl-cell').forEach(td => td.classList.remove('hl-cell'));
+  document.querySelectorAll('#gridWrap input.hl-input').forEach(inp => inp.classList.remove('hl-input'));
+  document.querySelectorAll('.big-card.active').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.sg.active').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+}
+
+function buildTable(){
+  readCfg();
+  const old = {};
+  document.querySelectorAll('#gridWrap input').forEach(el => {
+    if (el.value.trim() !== '') old[el.dataset.i] = el.value;
+  });
+
+  let base = Math.max(12, COLS);
+  displayCount = Math.ceil(base / COLS) * COLS;
+  displayCount = Math.min(displayCount, MAX_CELLS);
+
+  clearHighlights();
+  currentBigs = []; currentGroups = []; itemToGroup = {};
+  $('locateBanner').style.display = 'none';
+  $('locateBanner').innerHTML = '';
+  $('resultCard').style.display = 'none';
+
+  renderGrid(old);
+  updateProgress();
+}
+
+function renderGrid(old){
+  const rows = Math.ceil(displayCount / COLS);
+  let h = '<table class="grid"><thead><tr><th>排 \\ 位</th>';
+  for (let c = 1; c <= COLS; c++) h += `<th>${c}</th>`;
+  h += '</tr></thead><tbody>';
+
+  let idx = 0;
+  for (let r = 1; r <= rows; r++){
+    h += `<tr><th>第 ${String(r).padStart(2,'0')} 排</th>`;
+    for (let c = 1; c <= COLS; c++){
+      idx++;
+      if (idx <= displayCount){
+        const val = old && old[idx] !== undefined ? old[idx] : '';
+        h += `<td>
+                <input type="text" inputmode="decimal" id="w${idx}" data-i="${idx}" data-row="${r}" data-col="${c}"
+                       value="${val.replace(/"/g,'&quot;')}" placeholder="—">
+                <span class="cell-meta">#${String(idx).padStart(3,'0')}</span>
+              </td>`;
+      } else {
+        h += `<td></td>`;
+      }
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  $('gridWrap').innerHTML = h;
+
+  $('gridWrap').oninput = handleInput;
+  $('gridWrap').onkeydown = handleKeydown;
+  $('gridWrap').onclick = handleGridClick;
+}
+
+function handleInput(e){
+  const inp = e.target;
+  if (inp.tagName !== 'INPUT') return;
+  inp.classList.remove('bad');
+
+  const idx = parseInt(inp.dataset.i);
+  const val = inp.value.trim();
+
+  if (idx >= displayCount - 1 && val !== ''){
+    const old = {};
+    document.querySelectorAll('#gridWrap input').forEach(el => {
+      if (el.value.trim() !== '') old[el.dataset.i] = el.value;
+    });
+    let next = displayCount + 12;
+    next = Math.ceil(next / COLS) * COLS;
+    if (next > MAX_CELLS) next = MAX_CELLS;
+    if (next > displayCount){
+      displayCount = next;
+      renderGrid(old);
+      const cur = document.getElementById('w' + idx);
+      if (cur){
+        cur.focus();
+        if (cur.setSelectionRange) cur.setSelectionRange(cur.value.length, cur.value.length);
+      }
+    }
+  }
+
+  updateProgress();
+}
+
+function handleKeydown(e){
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT'){
+    e.preventDefault();
+    const i = parseInt(e.target.dataset.i) + 1;
+    const nx = document.getElementById('w' + i);
+    if (nx){ nx.focus(); }
+  }
+}
+
+function handleGridClick(e){
+  const inp = e.target.closest('input');
+  if (!inp) return;
+  const i = parseInt(inp.dataset.i);
+  if (!currentGroups.length || itemToGroup[i] === undefined) return;
+  highlightGroup(itemToGroup[i], i, true);
+  setTimeout(() => $('resultCard').scrollIntoView({ behavior:'smooth', block:'center' }), 260);
+}
+
+function updateProgress(){
+  let filled = 0;
+  document.querySelectorAll('#gridWrap input').forEach(el => {
+    if (el.value.trim() !== '' && isFinite(parseFloat(el.value))) filled++;
+  });
+  const pct = displayCount ? (filled / displayCount * 100) : 0;
+  $('progressFill').style.width = Math.min(100, pct).toFixed(1) + '%';
+  $('progressText').innerHTML = `已录入 <b>${filled}</b> 件（显示 ${displayCount} 格）`;
+}
+
+function fillFromPaste(){
+  const parts = $('pasteBox').value.split(/[\s,;，、]+/).filter(Boolean);
+  if (!parts.length){ toast('粘贴框里没有内容'); return; }
+
+  let need = parts.length + 12;
+  need = Math.ceil(need / COLS) * COLS;
+  need = Math.max(need, Math.ceil(Math.max(12, COLS) / COLS) * COLS);
+  if (need > MAX_CELLS) need = MAX_CELLS;
+  displayCount = need;
+
+  renderGrid({});
+
+  for (let i = 1; i <= displayCount; i++){
+    const el = document.getElementById('w' + i);
+    if (!el) break;
+    el.value = i <= parts.length ? parts[i-1] : '';
+    el.classList.remove('bad');
+    el.classList.remove('abn');
+  }
+  updateProgress();
+  toast(`已填入 ${Math.min(parts.length, displayCount)} 个数据` + (parts.length > MAX_CELLS ? `（超出上限 ${MAX_CELLS}，已截断）` : ''));
+}
+
+function clearAll(){
+  document.querySelectorAll('#gridWrap input').forEach(el => {
+    el.value = ''; el.classList.remove('bad'); el.classList.remove('abn');
+  });
+  $('pasteBox').value = '';
+  $('resultCard').style.display = 'none';
+  $('locateBanner').style.display = 'none';
+  clearHighlights();
+  lastText = ''; lastCSV = '';
+  currentBigs = []; currentGroups = []; itemToGroup = {};
+  updateProgress();
+  toast('已清空');
+}
+
+function collect(){
+  const arr = [];
+  let bad = null;
+  document.querySelectorAll('#gridWrap input').forEach(el => {
+    const raw = (el.value || '').trim();
+    if (raw === ''){ el.classList.remove('bad'); return; }
+    const p = parseFloat(raw);
+    const i = parseInt(el.dataset.i);
+    if (!isFinite(p)){
+      el.classList.add('bad');
+      if (!bad) bad = { i, row: el.dataset.row, col: el.dataset.col };
+      return;
+    }
+    el.classList.remove('bad');
+    arr.push({
+      i, n: round4(p), raw,
+      row: parseInt(el.dataset.row),
+      col: parseInt(el.dataset.col)
+    });
+  });
+  return { ok: !bad, bad, arr };
+}
+
+/* ---------- 全局蛇形配对：最小+最大 → 所有小组总重尽量接近 ---------- */
+function makePairs(arr){
+  const sorted = arr.slice().sort((a, b) => a.n - b.n);
+  const n = sorted.length;
+  const m = Math.floor(n / 2);
+  const groups = [];
+
+  for (let g = 0; g < m; g++){
+    const a = sorted[g];
+    const b = sorted[n - 1 - g];
+    groups.push({
+      items: [a, b],
+      sum: round4(a.n + b.n)
+    });
+  }
+  if (n % 2 === 1){
+    const mid = sorted[m];
+    groups.push({
+      items: [mid],
+      sum: round4(mid.n),
+      single: true
+    });
+  }
+  return groups;
+}
+
+/* ---------- 大组：小组按总重排序，相邻 B 个组成大组 → 大组内 6 个小组总重最接近 ---------- */
+function makeBigs(groups, B){
+  const sorted = groups.slice().sort((a, b) => a.sum - b.sum);
+  const bigs = [];
+  for (let i = 0; i < sorted.length; i += B){
+    const slice = sorted.slice(i, i + B);
+    const sum = round4(slice.reduce((s, g) => s + g.sum, 0));
+    bigs.push({ groups: slice, sum });
+  }
+  return bigs;
+}
+
+function highlightGroup(gId, onlyItemIdx, fromGrid){
+  clearHighlights();
+  const g = currentGroups[gId];
+  if (!g) return;
+
+  const sg = document.querySelector(`.sg[data-g="${gId}"]`);
+  if (sg) sg.classList.add('active');
+
+  const targets = [];
+  g.items.forEach(it => {
+    if (onlyItemIdx && it.i !== onlyItemIdx) return;
+    const inp = document.getElementById('w' + it.i);
+    if (inp){
+      inp.classList.add('hl-input');
+      const td = inp.closest('td');
+      if (td) td.classList.add('hl-cell');
+      targets.push(inp);
+    }
+    const chip = document.querySelector(`.sg[data-g="${gId}"] .chip[data-i="${it.i}"]`);
+    if (chip) chip.classList.add('active');
+  });
+
+  const showItems = onlyItemIdx ? g.items.filter(it => it.i === onlyItemIdx) : g.items;
+  const names = showItems.map(it =>
+    `<span class="loc-chip">第${it.row}排·第${it.col}位 <b>${fmt(it.n)}</b></span>`
+  ).join(' ');
+
+  const banner = $('locateBanner');
+  banner.innerHTML = `
+    <div class="loc-left">
+      <span class="loc-tag">${fromGrid ? '所属小组' : '已定位'}</span>
+      <strong>第 ${gId + 1} 小组</strong>
+      <span class="loc-arrows">→</span>
+      ${names}
+    </div>
+    <div class="loc-right">
+      <button class="btn ghost btn-xs" onclick="returnToResult()">回到结果</button>
+    </div>
+  `;
+  banner.style.display = 'flex';
+
+  if (targets.length && !fromGrid){
+    const first = targets[0];
+    const td = first.closest('td');
+    if (td){
+      const gw = $('gridWrap');
+      gw.scrollTo({
+        top: Math.max(0, td.offsetTop - 150),
+        left: Math.max(0, td.offsetLeft - 160),
+        behavior: 'smooth'
+      });
+    }
+    $('gridCard').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+}
+
+function highlightBig(bi){
+  clearHighlights();
+  const big = currentBigs[bi];
+  if (!big) return;
+
+  const card = document.querySelector(`.big-card[data-big="${bi}"]`);
+  if (card) card.classList.add('active');
+
+  const targets = [];
+  let count = 0;
+  big.groups.forEach(g => {
+    g.items.forEach(it => {
+      count++;
+      const inp = document.getElementById('w' + it.i);
+      if (inp){
+        inp.classList.add('hl-input');
+        const td = inp.closest('td');
+        if (td) td.classList.add('hl-cell');
+        targets.push(inp);
+      }
+      const chip = document.querySelector(`.sg[data-g="${g.id}"] .chip[data-i="${it.i}"]`);
+      if (chip) chip.classList.add('active');
+    });
+  });
+
+  const banner = $('locateBanner');
+  banner.innerHTML = `
+    <div class="loc-left">
+      <span class="loc-tag">已定位大组</span>
+      <strong>第 ${bi + 1} 大组</strong>
+      <span class="loc-chip">${big.groups.length} 小组 / ${count} 件 / 总重 <b>${fmt(big.sum)}</b></span>
+    </div>
+    <div class="loc-right">
+      <button class="btn ghost btn-xs" onclick="returnToResult()">回到结果</button>
+    </div>
+  `;
+  banner.style.display = 'flex';
+
+  if (targets.length){
+    const first = targets[0];
+    const td = first.closest('td');
+    if (td){
+      const gw = $('gridWrap');
+      gw.scrollTo({
+        top: Math.max(0, td.offsetTop - 150),
+        left: Math.max(0, td.offsetLeft - 160),
+        behavior: 'smooth'
+      });
+    }
+    $('gridCard').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+}
+
+function returnToResult(){
+  $('resultCard').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function doGroup(){
+  readCfg();
+  const res = collect();
+  if (!res.ok){
+    toast(`第 ${res.bad.row} 排 第 ${res.bad.col} 个（总第 ${res.bad.i} 个）格式错误`);
+    const el = document.getElementById('w' + res.bad.i);
+    if (el){ el.focus(); el.scrollIntoView({block:'center', behavior:'smooth'}); }
+    return;
+  }
+  if (res.arr.length === 0){ toast('还没有录入任何重量'); return; }
+  if (res.arr.length < 2){ toast('至少需要 2 件'); return; }
+
+  document.querySelectorAll('#gridWrap input.abn').forEach(el => el.classList.remove('abn'));
+
+  const items = res.arr;
+
+  // 1) 全局蛇形配对 → 小组总重接近
+  const groups = makePairs(items);
+  groups.forEach((g, i) => g.id = i);
+
+  // 2) 小组按总重排序，相邻 B 个组成大组 → 大组内 6 个小组总重最接近
+  const bigs = makeBigs(groups, B);
+  bigs.forEach((b, i) => b.id = i);
+
+  // 3) 映射
+  const i2g = {};
+  groups.forEach(g => g.items.forEach(it => { i2g[it.i] = g.id; }));
+
+  currentGroups = groups;
+  currentBigs = bigs;
+  itemToGroup = i2g;
+
+  clearHighlights();
+  $('locateBanner').style.display = 'none';
+
+  // 4) 异常判定
+  const allN = items.map(x => x.n);
+  const overallMean = round4(meanOf(allN));
+  const threshold = overallMean * ABN_PCT / 100;
+
+  const abnItems = new Set();
+  items.forEach(it => {
+    if (Math.abs(it.n - overallMean) > threshold) abnItems.add(it.i);
+  });
+
+  abnItems.forEach(i => {
+    const el = document.getElementById('w' + i);
+    if (el) el.classList.add('abn');
+  });
+
+  const bigSums = bigs.map(b => b.sum);
+  const bigMean = round4(meanOf(bigSums));
+  const bigThr = bigMean * ABN_PCT / 100;
+  const abnBigs = new Set();
+  bigs.forEach((b, bi) => {
+    if (Math.abs(b.sum - bigMean) > bigThr) abnBigs.add(bi);
+  });
+
+  const groupSums = groups.map(g => g.sum);
+  const groupMean = round4(meanOf(groupSums));
+  const groupThr = groupMean * ABN_PCT / 100;
+  const abnGroups = new Set();
+  groups.forEach((g, gi) => {
+    if (Math.abs(g.sum - groupMean) > groupThr) abnGroups.add(gi);
+  });
+
+  renderResult({
+    items, bigs, groups, abnItems, abnBigs, abnGroups,
+    overallMean, bigMean, groupMean
+  });
+
+  toast('分组完成，点击大组/小组可定位原表');
+}
+
+function renderResult(data){
+  const { items, bigs, groups, abnItems, abnBigs, abnGroups, overallMean, bigMean, groupMean } = data;
+
+  const bigSums = bigs.map(b => b.sum);
+  const bigStd = round4(stdOf(bigSums));
+  const rangeB = round4(Math.max(...bigSums) - Math.min(...bigSums));
+  const groupSums = groups.map(g => g.sum);
+  const rangeG = round4(Math.max(...groupSums) - Math.min(...groupSums));
+
+  const rangeClass = rangeB <= 0.02 ? 'ok' : rangeB <= 0.06 ? 'warn' : 'bad';
+
+  let h = `
+    <div class="kpi-grid">
+      <div class="kpi"><span class="label">总件数</span><span class="value">${items.length}</span></div>
+      <div class="kpi"><span class="label">小组数</span><span class="value">${groups.length}</span></div>
+      <div class="kpi"><span class="label">大组数</span><span class="value">${bigs.length}</span></div>
+      <div class="kpi"><span class="label">件均重</span><span class="value">${fmt(overallMean)}</span></div>
+      <div class="kpi"><span class="label">小组均重</span><span class="value">${fmt(groupMean)}</span></div>
+      <div class="kpi"><span class="label">大组均重</span><span class="value">${fmt(bigMean)}</span></div>
+      <div class="kpi"><span class="label">小组极差</span><span class="value">${fmt(rangeG)}</span></div>
+      <div class="kpi ${rangeClass}"><span class="label">大组极差</span><span class="value">${fmt(rangeB)}</span></div>
+      <div class="kpi ${abnItems.size ? 'bad' : 'ok'}"><span class="label">异常件</span><span class="value">${abnItems.size}</span></div>
+      <div class="kpi ${abnGroups.size ? 'bad' : 'ok'}"><span class="label">异常小组</span><span class="value">${abnGroups.size}</span></div>
+      <div class="kpi ${abnBigs.size ? 'bad' : 'ok'}"><span class="label">异常大组</span><span class="value">${abnBigs.size}</span></div>
+    </div>
+  `;
+
+  if (items.length % 2 !== 0){
+    h += `<div class="result-note">⚠ 总件数 ${items.length} 为奇数，最后 1 件无法配成 2 件小组，已单独列为最后一小组。</div>`;
+  }
+  if (groups.length % B !== 0){
+    h += `<div class="result-note">⚠ 小组数 ${groups.length} 不能被每大组 ${B} 个整除，最后 ${groups.length % B} 个小组已单独列为最后一大组。</div>`;
+  }
+  if (abnItems.size || abnGroups.size || abnBigs.size){
+    h += `<div class="result-note bad">⚠ 以全局均值 ${fmt(overallMean)} 为基准，超出 ±${ABN_PCT}% 即判为异常：异常件 ${abnItems.size} 个、异常小组 ${abnGroups.size} 个、异常大组 ${abnBigs.size} 个，均已在下方及录入表中标红（异常件仍正常参与配对）。</div>`;
+  }
+
+  h += '<div class="groups-wrap">';
+
+  let txt = `B 件配重分组结果\n`;
+  txt += `总件数 ${items.length}，小组 ${groups.length} 个（每组 2 件），大组 ${bigs.length} 个（每大组 ${B} 小组）\n`;
+  txt += `件均重 ${fmt(overallMean)}；小组均重 ${fmt(groupMean)}、极差 ${fmt(rangeG)}；大组均重 ${fmt(bigMean)}、极差 ${fmt(rangeB)}\n`;
+  txt += `异常阈值 ±${ABN_PCT}%（以件均重为基准）\n\n`;
+  let csv = '大组号,大组总重,小组号,位置1,重量1,位置2,重量2,小组总重,异常\n';
+
+  bigs.forEach((big, bi) => {
+    const bigSum = big.sum;
+    const bigDev = round4(bigSum - bigMean);
+    const bigAbn = abnBigs.has(bi);
+    const absDev = Math.abs(bigDev);
+    let devClass = 'good';
+    if (absDev > Math.max(bigStd * 1.5, rangeB * 0.35, 0.01)) devClass = 'mid';
+    if (absDev > Math.max(bigStd * 2.5, rangeB * 0.6, 0.03)) devClass = 'far';
+    if (bigAbn) devClass = 'far';
+
+    const sgHtml = big.groups.map(g => {
+      const gAbn = abnGroups.has(g.id) || g.items.some(it => abnItems.has(it.i));
+      const membersHtml = g.items.map(it => `
+        <span class="chip ${abnItems.has(it.i) ? 'abn' : ''} ${g.single ? 'single' : ''}" data-i="${it.i}">
+          <span class="pos">第${it.row}排·第${it.col}位</span>
+          <span class="wt">${fmt(it.n)}</span>
+        </span>
+      `).join(' + ');
+
+      return `
+        <div class="sg ${gAbn ? 'abn' : ''}" data-g="${g.id}">
+          <span class="sg-id">第 ${String(g.id + 1).padStart(3,'0')} 小组</span>
+          <span class="sg-members">${membersHtml}</span>
+          <span class="sg-sum">${fmt(g.sum)}</span>
+        </div>
+      `;
+    }).join('');
+
+    h += `
+      <div class="big-card ${bigAbn ? 'abn' : ''}" data-big="${bi}" title="点击高亮该大组在录入表中的所有件">
+        <div class="big-top">
+          <div class="big-id">
+            <span class="tag ${bigAbn ? 'abn' : ''}">第 ${String(bi + 1).padStart(3,'0')} 大组</span>
+            <span class="dev ${devClass}">${fmtSigned(bigDev)}</span>
+          </div>
+          <div class="big-sum">${fmt(bigSum)}</div>
+        </div>
+        <div class="big-body">${sgHtml}</div>
+      </div>
+    `;
+
+    txt += `第${String(bi + 1).padStart(3,'0')}大组 | 总重 ${fmt(bigSum)} | 偏差 ${fmtSigned(bigDev)}${bigAbn ? ' [异常]' : ''}\n`;
+    big.groups.forEach(g => {
+      const line = g.items.map(it =>
+        `第${it.row}排第${it.col}个(${fmt(it.n)})${abnItems.has(it.i) ? '[异常]' : ''}`
+      ).join(' + ');
+      const gAbn = abnGroups.has(g.id) || g.items.some(it => abnItems.has(it.i));
+      txt += `  第${String(g.id + 1).padStart(3,'0')}小组 | 总重 ${fmt(g.sum)} | ${line}${gAbn ? ' [异常]' : ''}\n`;
+
+      const m1 = g.items[0] || {}, m2 = g.items[1] || {};
+      csv += `第${bi + 1}大组,${fmt(bigSum)},第${g.id + 1}小组,`
+           + `第${m1.row || ''}排第${m1.col || ''}个,${m1.n !== undefined ? fmt(m1.n) : ''},`
+           + `第${m2.row || ''}排第${m2.col || ''}个,${m2.n !== undefined ? fmt(m2.n) : ''},`
+           + `${fmt(g.sum)},${gAbn ? '是' : ''}\n`;
+    });
+    txt += '\n';
+  });
+
+  h += '</div>';
+
+  $('result').innerHTML = h;
+  $('resultSummaryHint').textContent =
+    `总 ${items.length} 件 · ${groups.length} 小组 · ${bigs.length} 大组 · 大组极差 ${fmt(rangeB)} · 异常 ${abnItems.size + abnGroups.size + abnBigs.size} 处`;
+  $('resultCard').style.display = 'block';
+  lastText = txt;
+  lastCSV = csv;
+  $('resultCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+$('result').addEventListener('click', e => {
+  const sg = e.target.closest('.sg');
+  if (sg){
+    const gId = parseInt(sg.dataset.g);
+    const chip = e.target.closest('.chip');
+    if (chip && chip.dataset.i){
+      highlightGroup(gId, parseInt(chip.dataset.i), false);
+    } else {
+      highlightGroup(gId, null, false);
+    }
+    return;
+  }
+  const big = e.target.closest('.big-card');
+  if (big){
+    highlightBig(parseInt(big.dataset.big));
+  }
+});
+
+function copyText(text, okMsg){
+  navigator.clipboard.writeText(text)
+    .then(() => toast(okMsg))
+    .catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(okMsg);
+    });
+}
+function copyResult(){
+  if (!lastText){ toast('还没有结果'); return; }
+  copyText(lastText, '文本结果已复制');
+}
+function copyCSV(){
+  if (!lastCSV){ toast('还没有结果'); return; }
+  copyText(lastCSV, 'CSV 已复制，可直接粘贴到 Excel');
+}
+
+buildTable();
+</script>
+</body>
+</html>
